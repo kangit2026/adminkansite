@@ -144,12 +144,12 @@ class VacancyLifecycleTest extends HrTestCase
         $this->seed(CareerVacancySeeder::class);
         $this->seed(CareerVacancySeeder::class);
 
-        $this->assertSame(28, Vacancy::count());
+        $this->assertSame(48, Vacancy::count());
         $this->assertSame('closed', Vacancy::firstWhere('slug', 'cost-estimator')->status);
         $this->assertSame('Правка HR', Vacancy::firstWhere('slug', 'legal-counsel')->title);
         $this->assertSame('Електрик', Vacancy::firstWhere('slug', 'electrician')->title);
         $this->assertSame(
-            ['design' => 9, 'facility' => 16, 'kan' => 2],
+            ['construction' => 20, 'design' => 9, 'facility' => 16, 'kan' => 2],
             Vacancy::active()->selectRaw('company, count(*) as n')->groupBy('company')->orderBy('company')->pluck('n', 'company')->all(),
         );
         // форма відкривається з підзаголовками й тегами
