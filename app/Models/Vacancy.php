@@ -23,6 +23,19 @@ class Vacancy extends Model
     ];
 
     /**
+     * Скільки досвіду просить вакансія — фільтр на сайті. Порожньо — у тексті про це не сказано.
+     * Ті самі ключі, що EXPERIENCE у kan-site-v2 (content/career/jobs.ts).
+     */
+    public const EXPERIENCE = [
+        'none' => 'Без досвіду',
+        'required' => 'Досвід потрібен',
+        'y1' => 'Від 1 року',
+        'y2' => 'Від 2 років',
+        'y3' => 'Від 3 років',
+        'y5' => 'Від 5 років',
+    ];
+
+    /**
      * Чия вакансія: KAN або партнер — перемикач на сайті (/career/vacancies). Ті самі id, що PARTNERS
      * у kan-site-v2 (content/career/jobs.ts). Коли KAN підтвердить назву партнера — вписати її тут.
      */
@@ -51,6 +64,7 @@ class Vacancy extends Model
         'area',
         'project',
         'employment_type',
+        'experience',
         'place',
         'summary',
         'about',
