@@ -60,6 +60,16 @@
                 </select>
             </div>
             <div class="col-md-6">
+                <label class="form-label" for="v-experience">Досвід роботи</label>
+                <select id="v-experience" name="experience" class="form-select">
+                    <option value="">Не вказано</option>
+                    @foreach (\App\Models\Vacancy::EXPERIENCE as $key => $label)
+                        <option value="{{ $key }}" @selected(old('experience', $vacancy->experience) === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <div class="form-text">Для фільтра на сайті. «Досвід потрібен» — якщо в тексті немає кількості років.</div>
+            </div>
+            <div class="col-md-6">
                 <label class="form-label" for="v-project">Проєкт</label>
                 <input type="text" id="v-project" name="project" class="form-control" value="{{ old('project', $vacancy->project) }}" maxlength="255">
                 <div class="form-text">Необов’язково. Назва проєкту або «житловий проєкт у Києві», «новий девелоперський проєкт». Порожнє поле на сайті не показується.</div>

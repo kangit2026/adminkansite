@@ -39,6 +39,7 @@ class CareerVacancySeeder extends Seeder
                 'area' => $row['area'],
                 'project' => $row['project'],
                 'employment_type' => $row['employment_type'],
+                'experience' => $row['experience'] ?? null,
                 'place' => $row['place'],
                 'summary' => $row['summary'],
                 'about' => $row['about'],

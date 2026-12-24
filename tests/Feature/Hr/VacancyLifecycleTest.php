@@ -54,6 +54,21 @@ class VacancyLifecycleTest extends HrTestCase
         $this->getJson('/api/career/jobs/'.$vacancy->slug)->assertOk();
     }
 
+    public function test_experience_is_optional_and_goes_to_the_site(): void
+    {
+        $vacancy = $this->vacancy();
+        $this->actingAs($this->userWithRole('hr'));
+        $this->getJson('/api/career/jobs')->assertJsonPath('data.0.experience', null);
+
+        $this->put("/admin/vacancies/{$vacancy->id}", $this->vacancyForm(['experience' => 'y2']))->assertSessionHasNoErrors();
+        $this->getJson('/api/career/jobs')->assertJsonPath('data.0.experience', ['key' => 'y2', 'label' => 'Від 2 років']);
+        $this->get("/admin/vacancies/{$vacancy->id}/edit")->assertOk()->assertSee('value="y2" selected', false);
+
+        $this->put("/admin/vacancies/{$vacancy->id}", $this->vacancyForm(['experience' => 'y9']))->assertSessionHasErrors('experience');
+        $this->put("/admin/vacancies/{$vacancy->id}", $this->vacancyForm(['experience' => '']))->assertSessionHasNoErrors();
+        $this->assertNull($vacancy->refresh()->experience);
+    }
+
     public function test_slug_does_not_change_after_publishing(): void
     {
         $vacancy = $this->vacancy();
@@ -148,6 +163,7 @@ class VacancyLifecycleTest extends HrTestCase
         $this->assertSame('closed', Vacancy::firstWhere('slug', 'cost-estimator')->status);
         $this->assertSame('Правка HR', Vacancy::firstWhere('slug', 'legal-counsel')->title);
         $this->assertSame('Електрик', Vacancy::firstWhere('slug', 'electrician')->title);
+        $this->assertSame('y1', Vacancy::firstWhere('slug', 'mason')->experience);
         $this->assertSame(
             ['construction' => 20, 'design' => 9, 'facility' => 16, 'kan' => 2],
             Vacancy::active()->selectRaw('company, count(*) as n')->groupBy('company')->orderBy('company')->pluck('n', 'company')->all(),
