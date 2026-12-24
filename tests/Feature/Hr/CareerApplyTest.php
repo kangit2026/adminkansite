@@ -67,6 +67,26 @@ class CareerApplyTest extends HrTestCase
         Mail::assertSent(NewCandidateMail::class, fn ($mail) => $mail->envelope()->subject === 'Нове резюме до загальної бази — Ірина Коваленко');
     }
 
+    /** Коротка форма сайту: ім'я, телефон, файл; напрям — id. */
+    public function test_short_form_without_email_is_accepted(): void
+    {
+        $vacancy = $this->vacancy(['company' => 'design']);
+        $short = fn (array $extra) => ['name' => 'Ірина Коваленко', 'phone' => '+380 67 000 14 08', 'consent' => '1'] + $extra;
+
+        $this->postJson('/api/career/apply', $short(['vacancy' => $vacancy->slug]))->assertCreated();
+        $this->postJson('/api/career/apply', $short(['direction' => 'office']))->assertCreated();
+
+        [$reply, $general] = Candidate::orderBy('id')->get()->all();
+        $this->assertNull($reply->email);
+        $this->assertSame('Офіс', $general->direction);
+
+        $this->assertStringContainsString('Проєктна організація', (new NewCandidateMail($reply))->render());
+        $this->actingAs($this->userWithRole('hr'));
+        $this->get("/admin/candidates/{$reply->id}")->assertOk()->assertSee('партнер: Проєктна організація')->assertSee('не вказано');
+        $this->get('/admin/candidates?company=design')->assertOk()->assertSee('Показано 1–1 з 1');
+        $this->assertStringContainsString('"Проєктна організація"', $this->get('/admin/candidates/export')->streamedContent());
+    }
+
     public function test_wrong_files_are_rejected_in_ukrainian(): void
     {
         $this->postJson('/api/career/apply', $this->form(['cv' => UploadedFile::fake()->create('cv.pdf', 10241, 'application/pdf')]))

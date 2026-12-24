@@ -24,6 +24,15 @@ class CareerApplicationController extends Controller
     /** Успішних відгуків з однієї адреси за годину; помилки валідації не рахуються. */
     private const PER_HOUR = 5;
 
+    /** Сайт надсилає напрям як id (content/career/jobs.ts) — у картці кандидата має бути назва. */
+    private const DIRECTIONS = [
+        'engineering' => 'Інженерія',
+        'construction' => 'Будівництво',
+        'office' => 'Офіс',
+        'internship' => 'Стажування',
+        'other' => 'Інше',
+    ];
+
     private const PHONE_ERROR = 'Вкажіть номер у форматі +380 XX XXX XX XX.';
 
     public function store(Request $request, TurnstileVerifier $turnstile)
@@ -48,7 +57,8 @@ class CareerApplicationController extends Controller
                     $fail(self::PHONE_ERROR);
                 }
             }],
-            'email' => ['required', 'email', 'max:255'],
+            // у короткій формі сайту поля email немає
+            'email' => ['nullable', 'email', 'max:255'],
             'linkedin' => ['nullable', 'url:http,https', 'max:255'],
             'message' => ['nullable', 'string', 'max:5000'],
             'cv' => ['nullable', 'file', 'max:10240', 'extensions:pdf,doc,docx,rtf,odt,jpg,jpeg,png', 'mimes:pdf,doc,docx,rtf,odt,jpg,jpeg,png'],
@@ -59,7 +69,6 @@ class CareerApplicationController extends Controller
             'name.required' => 'Вкажіть ім’я та прізвище — так ми знатимемо, як до вас звертатися.',
             'name.min' => 'Вкажіть ім’я та прізвище — так ми знатимемо, як до вас звертатися.',
             'phone.required' => self::PHONE_ERROR,
-            'email.required' => 'Вкажіть email у форматі name@example.com.',
             'email.email' => 'Вкажіть email у форматі name@example.com.',
             'linkedin.url' => 'Вкажіть посилання на профіль LinkedIn або залиште поле порожнім.',
             'message.max' => 'Коментар задовгий — до 5000 символів.',
@@ -93,10 +102,10 @@ class CareerApplicationController extends Controller
         $candidate = Candidate::create([
             'vacancy_id' => $vacancy?->id,
             'vacancy_title' => $vacancy?->title,
-            'direction' => $vacancy?->direction?->name ?? (isset($data['direction']) ? Str::squish($data['direction']) : null),
+            'direction' => $vacancy?->direction?->name ?? (isset($data['direction']) ? (self::DIRECTIONS[$data['direction']] ?? Str::squish($data['direction'])) : null),
             'name' => Str::squish($data['name']),
             'phone' => Str::squish($data['phone']),
-            'email' => $data['email'],
+            'email' => $data['email'] ?? null,
             'linkedin' => $data['linkedin'] ?? null,
             'message' => $data['message'] ?? null,
             'cv_path' => $cvPath ?: null,

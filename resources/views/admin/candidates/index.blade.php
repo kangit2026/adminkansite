@@ -5,7 +5,7 @@
 @section('content')
 @php
     // фільтри, крім статусу, — щоб вкладки статусів їх зберігали
-    $keep = array_filter(['vacancy' => $filters['vacancy'], 'responsible' => $filters['responsible'], 'q' => $filters['q']], fn ($v) => $v !== '');
+    $keep = array_filter(['company' => $filters['company'], 'vacancy' => $filters['vacancy'], 'responsible' => $filters['responsible'], 'q' => $filters['q']], fn ($v) => $v !== '');
     $anyFilter = $keep || $filters['status'];
 @endphp
 
@@ -40,23 +40,32 @@
     @if ($filters['status'])
         <input type="hidden" name="status" value="{{ $filters['status'] }}">
     @endif
-    <div class="col-md-4">
+    <div class="col-md-3">
         <label class="form-label" for="c-q">Пошук</label>
         <input type="search" id="c-q" name="q" value="{{ $filters['q'] }}" class="form-control" placeholder="Ім’я, телефон або email">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="c-company">Компанія</label>
+        <select id="c-company" name="company" class="form-select" onchange="this.form.elements.vacancy.value = ''; this.form.submit()">
+            <option value="">Усі компанії</option>
+            @foreach (\App\Models\Vacancy::COMPANIES as $key => $label)
+                <option value="{{ $key }}" @selected($filters['company'] === $key)>{{ $label }}</option>
+            @endforeach
+        </select>
     </div>
     <div class="col-md-3">
         <label class="form-label" for="c-vacancy">Вакансія</label>
         <select id="c-vacancy" name="vacancy" class="form-select" onchange="this.form.submit()">
             <option value="">Усі вакансії</option>
             <option value="general" @selected($filters['vacancy'] === 'general')>{{ \App\Models\Candidate::GENERAL_LABEL }}</option>
-            @foreach ($vacancies as $vacancy)
+            @foreach ($filters['company'] ? $vacancies->where('company', $filters['company']) : $vacancies as $vacancy)
                 <option value="{{ $vacancy->id }}" @selected($filters['vacancy'] === (string) $vacancy->id)>
                     {{ $vacancy->title }}{{ $vacancy->status === 'active' ? '' : ' ('.mb_strtolower($vacancy->statusLabel()).')' }}
                 </option>
             @endforeach
         </select>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-2">
         <label class="form-label" for="c-responsible">Відповідальний</label>
         <select id="c-responsible" name="responsible" class="form-select" onchange="this.form.submit()">
             <option value="">Усі</option>
@@ -101,6 +110,9 @@
                         </td>
                         <td style="max-width:280px;">
                             {{ $candidate->vacancyLabel() }}
+                            @if ($candidate->vacancy?->isPartner())
+                                <div class="small text-muted">партнер: {{ $candidate->vacancy->companyLabel() }}</div>
+                            @endif
                             @if (! $candidate->vacancy_id && $candidate->direction)
                                 <div class="small text-muted">напрям: {{ $candidate->direction }}</div>
                             @endif

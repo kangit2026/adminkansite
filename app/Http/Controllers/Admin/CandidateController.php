@@ -22,7 +22,7 @@ class CandidateController extends Controller
 
         $candidates = $this->filtered($filters)
             ->when($filters['status'], fn ($q, $status) => $q->where('status', $status))
-            ->with('responsible')
+            ->with(['responsible', 'vacancy'])
             ->latest()
             ->latest('id')
             ->paginate(30)
@@ -32,7 +32,7 @@ class CandidateController extends Controller
             'candidates' => $candidates,
             'counts' => $counts,
             'filters' => $filters,
-            'vacancies' => Vacancy::query()->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->orderByDesc('published_at')->get(['id', 'title', 'status']),
+            'vacancies' => Vacancy::query()->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->orderByDesc('published_at')->get(['id', 'title', 'status', 'company']),
             'users' => $this->staff(),
         ]);
     }
@@ -119,7 +119,7 @@ class CandidateController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, [
-                'Дата і час', 'ПІБ', 'Телефон', 'Email', 'LinkedIn', 'Вакансія', 'Напрям', 'Проєкт',
+                'Дата і час', 'ПІБ', 'Телефон', 'Email', 'LinkedIn', 'Вакансія', 'Компанія', 'Напрям', 'Проєкт',
                 'Тип зайнятості', 'Коментар кандидата', 'Джерело', 'Статус', 'Відповідальний', 'Остання дія', 'Картка в адмінці',
             ], ';');
 
@@ -132,6 +132,7 @@ class CandidateController extends Controller
                         $c->email,
                         $c->linkedin,
                         $c->vacancyLabel(),
+                        $c->vacancy?->companyLabel(),
                         $c->vacancy?->direction?->name ?? $c->direction,
                         $c->vacancy?->project,
                         $c->vacancy?->employmentLabel(),
@@ -163,6 +164,7 @@ class CandidateController extends Controller
 
         return [
             'status' => array_key_exists($status, Candidate::STATUSES) ? $status : null,
+            'company' => array_key_exists((string) $request->query('company', ''), Vacancy::COMPANIES) ? (string) $request->query('company') : '',
             'vacancy' => (string) $request->query('vacancy', ''),
             'responsible' => (string) $request->query('responsible', ''),
             'q' => trim((string) $request->query('q', '')),
@@ -173,6 +175,7 @@ class CandidateController extends Controller
     private function filtered(array $f): Builder
     {
         return Candidate::query()
+            ->when($f['company'] !== '', fn ($q) => $q->whereHas('vacancy', fn ($v) => $v->where('company', $f['company'])))
             ->when($f['vacancy'] === 'general', fn ($q) => $q->whereNull('vacancy_id'))
             ->when(ctype_digit($f['vacancy']), fn ($q) => $q->where('vacancy_id', (int) $f['vacancy']))
             ->when($f['responsible'] === 'none', fn ($q) => $q->whereNull('responsible_id'))
