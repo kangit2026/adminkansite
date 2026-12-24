@@ -12,7 +12,7 @@
 </div>
 <p class="text-muted mb-4">
     @if ($candidate->vacancy_id || $candidate->vacancy_title)
-        Відгук на вакансію «{{ $candidate->vacancyLabel() }}»
+        Відгук на вакансію «{{ $candidate->vacancyLabel() }}»{{ $candidate->vacancy?->isPartner() ? ' · партнер: '.$candidate->vacancy->companyLabel() : '' }}
     @else
         Анкета до загальної бази{{ $candidate->direction ? ' · напрям: '.$candidate->direction : '' }}
     @endif
@@ -30,7 +30,13 @@
                     <dt class="col-sm-3 fw-normal text-muted py-2">Телефон</dt>
                     <dd class="col-sm-9 py-2 mb-0"><a href="tel:{{ preg_replace('/[^\d+]/', '', $candidate->phone) }}" class="text-decoration-none fw-medium">{{ $candidate->phone }}</a></dd>
                     <dt class="col-sm-3 fw-normal text-muted py-2 border-top">Email</dt>
-                    <dd class="col-sm-9 py-2 mb-0 border-top"><a href="mailto:{{ $candidate->email }}" class="text-decoration-none fw-medium">{{ $candidate->email }}</a></dd>
+                    <dd class="col-sm-9 py-2 mb-0 border-top">
+                        @if ($candidate->email)
+                            <a href="mailto:{{ $candidate->email }}" class="text-decoration-none fw-medium">{{ $candidate->email }}</a>
+                        @else
+                            <span class="text-muted">не вказано</span>
+                        @endif
+                    </dd>
                     <dt class="col-sm-3 fw-normal text-muted py-2 border-top">LinkedIn</dt>
                     <dd class="col-sm-9 py-2 mb-0 border-top">
                         @if ($candidate->linkedin)

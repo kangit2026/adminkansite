@@ -30,7 +30,7 @@ class HrAccessTest extends HrTestCase
     {
         $admin = $this->userWithRole('admin');
 
-        $this->actingAs($admin)->get('/admin/hr-settings')->assertOk()->assertSee('Додати користувача');
+        $this->actingAs($admin)->get('/admin/users')->assertOk()->assertSee('Додати користувача');
 
         $this->actingAs($admin)->post('/admin/users', [
             'name' => 'Олена Савчук',

@@ -8,9 +8,9 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
 /**
- * Перші напрями й вакансії — ті, що зараз на сайті (kan-site-v2, content/career/jobs.ts),
- * перенесені в data/career_vacancies.json. Повторний запуск нічого не дублює й не перезаписує
- * правок HR: вакансія з таким slug уже є — пропускаємо.
+ * Вакансії, які зараз на сайті (kan-site-v2, content/career/jobs.ts), — data/career_vacancies.json.
+ * Повторний запуск безпечний: вакансію, яку хоч раз зберегли в адмінці (updated_by), не чіпаємо; решту
+ * оновлюємо текстом із файлу. «closed» — вакансії, яких на сайті вже немає: закриваємо, відгуки лишаються.
  */
 class CareerVacancySeeder extends Seeder
 {
@@ -27,28 +27,32 @@ class CareerVacancySeeder extends Seeder
         }
 
         foreach ($data['vacancies'] as $row) {
-            if (Vacancy::where('slug', $row['slug'])->exists()) {
+            $vacancy = Vacancy::firstOrNew(['slug' => $row['slug']]);
+            if ($vacancy->updated_by) {
                 continue;
             }
 
-            $publishedAt = Carbon::parse($row['published_at'])->setTime(9, 0);
-
-            Vacancy::create([
+            $vacancy->fill([
                 'title' => $row['title'],
-                'slug' => $row['slug'],
+                'company' => $row['company'],
                 'direction_id' => $directions[$row['direction']]->id,
+                'area' => $row['area'],
                 'project' => $row['project'],
                 'employment_type' => $row['employment_type'],
                 'place' => $row['place'],
                 'summary' => $row['summary'],
                 'about' => $row['about'],
-                'tasks' => $row['tasks'],
-                'requirements' => $row['requirements'] ?: null,
-                'nice_to_have' => $row['nice_to_have'] ?: null,
-                'offer' => $row['offer'] ?: null,
-                'status' => 'active',
-                'published_at' => $publishedAt,
+                'sections' => $row['sections'],
+                'outro' => $row['outro'],
             ]);
+            if (! $vacancy->exists) {
+                $vacancy->status = 'active';
+            }
+            $vacancy->published_at = Carbon::parse($row['published_at'])->setTime(9, 0);
+            $vacancy->save();
         }
+
+        Vacancy::whereIn('slug', $data['closed'])->where('status', 'active')->whereNull('updated_by')
+            ->update(['status' => 'closed', 'closed_at' => now()]);
     }
 }

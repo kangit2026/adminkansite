@@ -21,7 +21,7 @@ class SiteRevalidator
             return;
         }
 
-        $paths = ['/career'];
+        $paths = ['/career', '/career/vacancies'];
         if ($vacancy) {
             $paths[] = '/career/'.$vacancy->slug;
         }

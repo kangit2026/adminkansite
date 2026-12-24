@@ -7,20 +7,31 @@
     <div>
         <h1 class="h3 mb-1">Вакансії</h1>
         <p class="text-muted mb-0" style="max-width:640px;">
-            Активні вакансії видно на сайті в розділі «Кар’єра». Закрита вакансія зникає з сайту,
+            Активні вакансії видно на сайті в розділі «Кар’єра»: у кожної компанії — свій список. Закрита вакансія зникає з сайту,
             а її текст і відгуки залишаються тут — її можна відкрити знову.
         </p>
     </div>
-    <a href="{{ route('admin.vacancies.create') }}" class="btn btn-dark">+ Нова вакансія</a>
+    <a href="{{ route('admin.vacancies.create', $company ? ['company' => $company] : []) }}" class="btn btn-dark">+ Нова вакансія</a>
 </div>
 
 @include('admin._hr_alerts')
+
+<ul class="nav nav-tabs mb-3">
+    @foreach (['' => 'Усі компанії'] + \App\Models\Vacancy::COMPANIES as $key => $label)
+        <li class="nav-item">
+            <a class="nav-link {{ (string) $company === $key ? 'active' : '' }}"
+                href="{{ route('admin.vacancies.index', array_filter(['company' => $key, 'status' => $status])) }}">
+                {{ $label }} <span class="text-muted fw-normal ms-1">{{ $key ? ($companyCounts[$key] ?? 0) : $companyCounts->sum() }}</span>
+            </a>
+        </li>
+    @endforeach
+</ul>
 
 <ul class="nav nav-pills mb-3">
     @foreach (['' => 'Усі', 'active' => 'Активні', 'draft' => 'Чернетки', 'closed' => 'Закриті'] as $key => $label)
         <li class="nav-item">
             <a class="nav-link {{ (string) $status === $key ? 'active' : '' }}"
-                href="{{ route('admin.vacancies.index', $key ? ['status' => $key] : []) }}">
+                href="{{ route('admin.vacancies.index', array_filter(['company' => $company, 'status' => $key])) }}">
                 {{ $label }} <span class="text-muted fw-normal ms-1">{{ $key ? ($counts[$key] ?? 0) : $counts->sum() }}</span>
             </a>
         </li>
@@ -33,7 +44,8 @@
             <thead>
                 <tr>
                     <th>Назва</th>
-                    <th>Напрям</th>
+                    <th>Компанія</th>
+                    <th>Сфера роботи</th>
                     <th>Статус</th>
                     <th>Відгуки</th>
                     <th>Опубліковано</th>
@@ -47,7 +59,8 @@
                             <a href="{{ route('admin.vacancies.edit', $vacancy) }}" class="fw-semibold text-decoration-none">{{ $vacancy->title }}</a>
                             <div class="small text-muted">{{ collect([$vacancy->project, $vacancy->employmentLabel()])->filter()->implode(' · ') }}</div>
                         </td>
-                        <td>{{ $vacancy->direction->name }}</td>
+                        <td>{{ $vacancy->companyLabel() }}</td>
+                        <td>{{ $vacancy->area ?: $vacancy->direction->name }}</td>
                         <td><span class="hr-pill hr-pill-{{ $vacancy->status }}">{{ $vacancy->statusLabel() }}</span></td>
                         <td class="text-nowrap">
                             <a href="{{ route('admin.candidates.index', ['vacancy' => $vacancy->id]) }}" class="fw-semibold text-decoration-none">{{ $vacancy->candidates_count }}</a>
@@ -87,8 +100,8 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
-                            {{ $status ? 'Вакансій із таким статусом немає.' : 'Вакансій ще немає.' }}
+                        <td colspan="7" class="text-center text-muted py-4">
+                            {{ $status || $company ? 'Таких вакансій немає.' : 'Вакансій ще немає.' }}
                         </td>
                     </tr>
                 @endforelse

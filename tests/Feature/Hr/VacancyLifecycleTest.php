@@ -3,6 +3,7 @@
 namespace Tests\Feature\Hr;
 
 use App\Models\Vacancy;
+use Database\Seeders\CareerVacancySeeder;
 use Illuminate\Support\Facades\Http;
 
 class VacancyLifecycleTest extends HrTestCase
@@ -17,8 +18,10 @@ class VacancyLifecycleTest extends HrTestCase
         $this->assertSame('draft', $vacancy->status);
         $this->assertSame('holovnyi-konstruktor-sluzhba-zamovnyka', $vacancy->slug);
         // маркери й порожні рядки прибрано
-        $this->assertSame(['Перевіряти документацію', 'Ставити завдання проєктувальникам'], $vacancy->tasks);
-        $this->assertNull($vacancy->requirements);
+        $this->assertEquals([
+            ['title' => 'Що потрібно робити', 'items' => ['Перевіряти документацію', 'Ставити завдання проєктувальникам']],
+            ['title' => 'Ми пропонуємо', 'groups' => [['title' => 'Умови', 'items' => ['Офіс на Печерську']]]],
+        ], $vacancy->sections);
         $this->assertNull($vacancy->project);
 
         $this->getJson('/api/career/jobs')->assertOk()->assertJsonCount(0, 'data');
@@ -97,6 +100,59 @@ class VacancyLifecycleTest extends HrTestCase
 
         Http::assertSent(fn ($request) => $request->url() === 'https://site.test/api/revalidate'
             && $request->hasHeader('Authorization', 'Bearer token')
-            && $request['paths'] === ['/career', '/career/inzhener-heodezyst']);
+            && $request['paths'] === ['/career', '/career/vacancies', '/career/inzhener-heodezyst']);
+    }
+
+    public function test_partner_vacancy_has_its_company_and_place(): void
+    {
+        $hr = $this->userWithRole('hr');
+        $this->vacancy();
+        $this->actingAs($hr)
+            ->post('/admin/vacancies', $this->vacancyForm(['company' => 'facility', 'title' => 'Сантехнік', 'action' => 'publish']))
+            ->assertSessionHasNoErrors();
+
+        $this->getJson('/api/career/jobs/santekhnik')->assertOk()
+            ->assertJsonPath('data.company', ['id' => 'facility', 'name' => 'Експлуатуюча компанія', 'partner' => true])
+            ->assertJsonPath('data.place', Vacancy::PARTNER_PLACE)
+            ->assertJsonPath('data.sections.0.title', 'Що потрібно робити');
+
+        $this->actingAs($hr)->get('/admin/vacancies?company=facility')->assertOk()
+            ->assertSee('Сантехнік')->assertDontSee('Інженер-геодезист');
+        $this->actingAs($hr)->get('/admin/vacancies/create?company=facility')->assertOk()
+            ->assertViewHas('vacancy', fn (Vacancy $v) => array_column($v->sections, 'title') === Vacancy::PARTNER_SECTIONS);
+        $this->actingAs($hr)->post('/admin/vacancies', $this->vacancyForm(['company' => 'nope']))->assertSessionHasErrors('company');
+    }
+
+    public function test_a_page_needs_a_named_block_with_text(): void
+    {
+        $this->actingAs($this->userWithRole('hr'));
+        $this->post('/admin/vacancies', $this->vacancyForm(['sections' => '[{"title":"Порожній","items":[""]}]']))
+            ->assertSessionHasErrors(['sections' => 'Додайте хоча б один блок із пунктами.']);
+        $this->post('/admin/vacancies', $this->vacancyForm(['sections' => '[{"title":"","items":["Пункт"]}]']))
+            ->assertSessionHasErrors(['sections' => 'Дайте назву кожному блоку, у якому є текст.']);
+        $this->post('/admin/vacancies', $this->vacancyForm(['sections' => 'не json']))->assertSessionHasErrors('sections');
+        $this->assertSame(0, Vacancy::count());
+    }
+
+    public function test_seeder_brings_the_site_vacancies_and_keeps_hr_edits(): void
+    {
+        $hr = $this->userWithRole('hr');
+        $this->vacancy(['slug' => 'cost-estimator']);
+        $this->vacancy(['slug' => 'legal-counsel', 'title' => 'Правка HR', 'updated_by' => $hr->id]);
+        $this->vacancy(['slug' => 'electrician', 'title' => 'Стара назва']);
+
+        $this->seed(CareerVacancySeeder::class);
+        $this->seed(CareerVacancySeeder::class);
+
+        $this->assertSame(28, Vacancy::count());
+        $this->assertSame('closed', Vacancy::firstWhere('slug', 'cost-estimator')->status);
+        $this->assertSame('Правка HR', Vacancy::firstWhere('slug', 'legal-counsel')->title);
+        $this->assertSame('Електрик', Vacancy::firstWhere('slug', 'electrician')->title);
+        $this->assertSame(
+            ['design' => 9, 'facility' => 16, 'kan' => 2],
+            Vacancy::active()->selectRaw('company, count(*) as n')->groupBy('company')->orderBy('company')->pluck('n', 'company')->all(),
+        );
+        // форма відкривається з підзаголовками й тегами
+        $this->actingAs($hr)->get('/admin/vacancies/'.Vacancy::firstWhere('slug', 'tender-manager-engineering')->id.'/edit')->assertOk();
     }
 }

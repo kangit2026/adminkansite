@@ -52,7 +52,7 @@ abstract class HrTestCase extends TestCase
             'employment_type' => 'full_time',
             'summary' => 'Геодезичний супровід будівництва.',
             'about' => "Перший абзац.\n\nДругий абзац.",
-            'tasks' => ['Знімання', 'Розбивка осей'],
+            'sections' => [['title' => 'Основні завдання', 'items' => ['Знімання', 'Розбивка осей']]],
             'status' => 'active',
             'published_at' => now()->subDays(3),
         ]);
@@ -80,10 +80,15 @@ abstract class HrTestCase extends TestCase
             'place' => '',
             'summary' => 'Технічна експертиза конструктивних рішень.',
             'about' => 'Про роль.',
-            'tasks' => "• Перевіряти документацію\n\n- Ставити завдання проєктувальникам\n",
-            'requirements' => '',
-            'nice_to_have' => '',
-            'offer' => 'Офіс на Печерську',
+            'company' => 'kan',
+            'area' => 'Інженерне проєктування',
+            // так надсилає редактор блоків
+            'sections' => json_encode([
+                ['title' => 'Що потрібно робити', 'text' => '', 'style' => null, 'items' => ['• Перевіряти документацію', '', '- Ставити завдання проєктувальникам'], 'groups' => []],
+                ['title' => 'Ми пропонуємо', 'items' => [' '], 'groups' => [['title' => 'Умови', 'items' => ['Офіс на Печерську']], ['title' => 'Порожній', 'items' => ['']]]],
+                ['title' => 'Без пунктів', 'items' => [''], 'groups' => []],
+            ]),
+            'outro' => '',
         ];
     }
 }

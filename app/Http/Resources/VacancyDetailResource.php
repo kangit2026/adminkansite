@@ -11,10 +11,8 @@ class VacancyDetailResource extends VacancyResource
     {
         return parent::toArray($request) + [
             'about' => $this->aboutParagraphs(),
-            'tasks' => $this->tasks ?? [],
-            'requirements' => $this->requirements ?? [],
-            'niceToHave' => $this->nice_to_have ?? [],
-            'offer' => $this->offer ?? [],
+            'sections' => $this->sections ?? [],
+            'outro' => $this->outro,
         ];
     }
 }

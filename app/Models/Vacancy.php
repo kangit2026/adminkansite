@@ -22,25 +22,40 @@ class Vacancy extends Model
         'internship' => 'Стажування',
     ];
 
-    /** Поля-списки: у формі — textarea, кожен пункт з нового рядка. */
-    public const LISTS = ['tasks', 'requirements', 'nice_to_have', 'offer'];
+    /**
+     * Чия вакансія: KAN або партнер — перемикач на сайті (/career/vacancies). Ті самі id, що PARTNERS
+     * у kan-site-v2 (content/career/jobs.ts). Коли KAN підтвердить назву партнера — вписати її тут.
+     */
+    public const COMPANIES = [
+        'kan' => 'KAN Development',
+        'construction' => 'Будівельна компанія',
+        'facility' => 'Експлуатуюча компанія',
+        'design' => 'Проєктна організація',
+    ];
 
     /** Місце роботи, якщо у вакансії не вказано іншого. */
     public const DEFAULT_PLACE = 'Київ, Печерськ';
 
+    public const PARTNER_PLACE = 'Київ';
+
+    /** Блоки, з яких починається нова вакансія. */
+    public const KAN_SECTIONS = ['Що потрібно робити', 'Що для нас важливо', 'Ми пропонуємо'];
+
+    public const PARTNER_SECTIONS = ['Основні завдання', 'Очікування до досвіду', 'Що пропонує партнер'];
+
     protected $fillable = [
         'title',
         'slug',
+        'company',
         'direction_id',
+        'area',
         'project',
         'employment_type',
         'place',
         'summary',
         'about',
-        'tasks',
-        'requirements',
-        'nice_to_have',
-        'offer',
+        'sections',
+        'outro',
         'status',
         'published_at',
         'closed_at',
@@ -51,10 +66,7 @@ class Vacancy extends Model
     protected function casts(): array
     {
         return [
-            'tasks' => 'array',
-            'requirements' => 'array',
-            'nice_to_have' => 'array',
-            'offer' => 'array',
+            'sections' => 'array',
             'published_at' => 'datetime',
             'closed_at' => 'datetime',
         ];
@@ -78,6 +90,21 @@ class Vacancy extends Model
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function isPartner(): bool
+    {
+        return ($this->company ?? 'kan') !== 'kan';
+    }
+
+    public function companyLabel(): string
+    {
+        return self::COMPANIES[$this->company ?? 'kan'] ?? (string) $this->company;
+    }
+
+    public function placeLabel(): string
+    {
+        return $this->place ?: ($this->isPartner() ? self::PARTNER_PLACE : self::DEFAULT_PLACE);
     }
 
     public function employmentLabel(): string

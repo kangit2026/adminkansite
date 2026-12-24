@@ -16,8 +16,9 @@
                     @foreach ([
                         'Кандидат' => $candidate->name,
                         'Вакансія' => $candidate->vacancyLabel().(! $candidate->vacancy_title && $candidate->direction ? ' · напрям: '.$candidate->direction : ''),
+                        'Компанія' => $candidate->vacancy?->companyLabel() ?? 'KAN Development',
                         'Телефон' => $candidate->phone,
-                        'Email' => $candidate->email,
+                        'Email' => $candidate->email ?: 'не вказано',
                         'Надіслано' => $candidate->created_at->format('d.m.Y').' о '.$candidate->created_at->format('H:i'),
                         'Резюме' => $candidate->cv_path ? 'додано' : 'не додано',
                     ] as $label => $value)
